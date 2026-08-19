@@ -1,0 +1,66 @@
+"""
+Multi-agent newsletter generator.
+Set OPENAI_API_KEY (or the provider required by your CrewAI setup)
+in the environment before running.
+"""
+
+from crewai import Agent, Task, Crew, Process
+
+researcher = Agent(
+    role="Researcher",
+    goal="Find and summarize reliable recent information on the requested topic.",
+    backstory="You are a careful research analyst who verifies claims and removes noise.",
+    verbose=True
+)
+
+editor = Agent(
+    role="Editor",
+    goal="Turn research into a concise, readable newsletter.",
+    backstory="You are an experienced technology newsletter editor.",
+    verbose=True
+)
+
+verifier = Agent(
+    role="Fact Checker",
+    goal="Check claims, flag unsupported statements, and improve source quality.",
+    backstory="You verify important facts before publication.",
+    verbose=True
+)
+
+topic = "Latest developments in generative AI"
+
+research_task = Task(
+    description=f"""Research {topic}.
+Collect important developments, dates, organizations involved,
+and source links. Separate verified facts from speculation.""",
+    expected_output="A structured research brief with source URLs.",
+    agent=researcher
+)
+
+verify_task = Task(
+    description="""Review the research brief. Identify unsupported or
+questionable claims and provide corrections or confidence notes.""",
+    expected_output="Fact-check report with corrections.",
+    agent=verifier
+)
+
+write_task = Task(
+    description="""Create a professional HTML newsletter using the
+research and fact-check report. Include a title, 3-5 stories,
+short summaries, and source links. Do not invent facts.""",
+    expected_output="Complete HTML newsletter.",
+    agent=editor
+)
+
+crew = Crew(
+    agents=[researcher, verifier, editor],
+    tasks=[research_task, verify_task, write_task],
+    process=Process.sequential,
+    verbose=True
+)
+
+result = crew.kickoff()
+with open("newsletter.html", "w", encoding="utf-8") as f:
+    f.write(str(result))
+
+print("Newsletter saved to newsletter.html")
